@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import {
   Check,
   Circle,
@@ -22,16 +22,51 @@ const initialTodos: Todo[] = [
   { id: "3", title: "留 15 分钟复盘", completed: false },
 ];
 
+const todosStorageKey = "todo-list:todos";
+
 const filters: Array<{ label: string; value: Filter }> = [
   { label: "全部", value: "all" },
   { label: "进行中", value: "active" },
   { label: "已完成", value: "completed" },
 ];
 
+const isTodoArray = (value: unknown): value is Todo[] => {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (todo) =>
+        typeof todo === "object" &&
+        todo !== null &&
+        typeof (todo as Todo).id === "string" &&
+        typeof (todo as Todo).title === "string" &&
+        typeof (todo as Todo).completed === "boolean",
+    )
+  );
+};
+
+const loadTodos = () => {
+  try {
+    const savedTodos = localStorage.getItem(todosStorageKey);
+
+    if (!savedTodos) {
+      return initialTodos;
+    }
+
+    const parsedTodos: unknown = JSON.parse(savedTodos);
+    return isTodoArray(parsedTodos) ? parsedTodos : initialTodos;
+  } catch {
+    return initialTodos;
+  }
+};
+
 function App() {
-  const [todos, setTodos] = useState<Todo[]>(initialTodos);
+  const [todos, setTodos] = useState<Todo[]>(loadTodos);
   const [newTodo, setNewTodo] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+
+  useEffect(() => {
+    localStorage.setItem(todosStorageKey, JSON.stringify(todos));
+  }, [todos]);
 
   const visibleTodos = useMemo(() => {
     if (filter === "active") {
